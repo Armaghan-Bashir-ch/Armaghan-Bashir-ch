@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="./assets/hero-lava.svg" width="100%" alt="Armaghan Bashir" />
+  <img src="./assets/hero-terminal.svg" width="100%" alt="Armaghan Bashir" />
 </p>
 
 <p align="center">
