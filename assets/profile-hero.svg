@@ -79,13 +79,13 @@
   </g>
   <rect x="0.75" y="0.75" width="838.5" height="162.5" rx="14" stroke="#ffffff" stroke-opacity="0.14" stroke-width="1"/>
 
-  <!-- Luminous Bright Green Active Pill -->
-  <rect x="28" y="24" width="126" height="24" rx="12" fill="#00ff6a" fill-opacity="0.11" stroke="#00ff6a" stroke-opacity="0.48" stroke-width="1"/>
-  <circle cx="43" cy="36" r="11" fill="url(#greenAura)"/>
-  <circle class="dot-ring" cx="43" cy="36" r="4" stroke="#00ff6a" stroke-width="1.4" fill="none"/>
-  <circle class="dot-live" cx="43" cy="36" r="4" fill="#00ff6a" filter="url(#greenBloom)"/>
-  <circle cx="43" cy="36" r="1.8" fill="#ecfdf5"/>
-  <text x="56" y="40" class="mono" font-size="10.5" font-weight="600" letter-spacing="0.06em" fill="#ffffff">ACTIVE · 2026</text>
+  <!-- Neutral Monochrome Pill + Bright Glowing Green Dot Only -->
+  <rect x="28" y="24" width="126" height="24" rx="12" fill="#ffffff" fill-opacity="0.05" stroke="#ffffff" stroke-opacity="0.13" stroke-width="1"/>
+  <circle cx="43" cy="36" r="8.5" fill="url(#greenAura)"/>
+  <circle class="dot-ring" cx="43" cy="36" r="3.8" stroke="#00ff6a" stroke-width="1.2" fill="none"/>
+  <circle class="dot-live" cx="43" cy="36" r="3.8" fill="#00ff6a" filter="url(#greenBloom)"/>
+  <circle cx="43" cy="36" r="1.5" fill="#ecfdf5"/>
+  <text x="56" y="40" class="mono" font-size="10.5" font-weight="600" letter-spacing="0.06em" fill="#e4e4e7">ACTIVE · 2026</text>
 
   <!-- Identity + Terminal Caret -->
   <text x="28" y="96" class="sans" font-size="31" font-weight="700" letter-spacing="-0.025em" fill="#ffffff">Armaghan Bashir</text>
