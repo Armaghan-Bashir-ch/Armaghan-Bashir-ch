@@ -11,6 +11,7 @@ import datetime as dt
 import json
 import math
 import os
+import re
 import subprocess
 import sys
 import urllib.error
@@ -75,7 +76,77 @@ def rolling_twelve_months(today: dt.date) -> list[tuple[int, int]]:
     return months
 
 
-def fetch_contributions(username: str, token: str, start_date: dt.date, end_date: dt.date) -> list[tuple[dt.date, int]]:
+def fetch_contributions_from_profile_html(
+    username: str, start_date: dt.date, end_date: dt.date
+) -> list[tuple[dt.date, int]]:
+    """Fetch day-by-day contribution counts directly from GitHub's public profile calendar.
+
+    Unlike default Actions GITHUB_TOKEN GraphQL queries (which lack `read:user` and drop
+    private-repo contributions), GitHub's public `/users/<login>/contributions` endpoint
+    reflects the user's exact profile contribution graph including private contributions.
+    """
+    by_date: dict[dt.date, int] = {}
+    for yr in range(start_date.year, end_date.year + 1):
+        url = f"https://github.com/users/{username}/contributions?from={yr}-01-01&to={yr}-12-31"
+        req = urllib.request.Request(
+            url,
+            headers={
+                "User-Agent": f"{username}-profile-cards",
+                "Accept": "text/html,application/xhtml+xml",
+            },
+            method="GET",
+        )
+        with urllib.request.urlopen(req, timeout=30) as resp:
+            html = resp.read().decode("utf-8", errors="replace")
+
+        id_to_date = dict(
+            re.findall(
+                r'id="(contribution-day-component-[^"]+)"[^>]*data-date="(\d{4}-\d{2}-\d{2})"',
+                html,
+            )
+        )
+        if not id_to_date:
+            id_to_date = {
+                cid: d_str
+                for d_str, cid in re.findall(
+                    r'data-date="(\d{4}-\d{2}-\d{2})"[^>]*id="(contribution-day-component-[^"]+)"',
+                    html,
+                )
+            }
+        tooltips = re.findall(
+            r'<tool-tip[^>]*for="(contribution-day-component-[^"]+)"[^>]*>([^<]+)</tool-tip>',
+            html,
+        )
+        if not id_to_date or not tooltips:
+            raise RuntimeError(f"Profile HTML calendar returned no day tooltips for {username} ({yr})")
+
+        for cid, txt in tooltips:
+            d_str = id_to_date.get(cid)
+            if not d_str:
+                continue
+            day_date = dt.date.fromisoformat(d_str)
+            if start_date <= day_date <= end_date:
+                m = re.match(r"(\d+)\s+contribution", txt.strip())
+                by_date[day_date] = int(m.group(1)) if m else 0
+
+    if not by_date:
+        raise RuntimeError(f"No contribution days parsed from profile HTML for {username}")
+
+    days: list[tuple[dt.date, int]] = []
+    cursor = start_date
+    while cursor <= end_date:
+        days.append((cursor, by_date.get(cursor, 0)))
+        cursor += dt.timedelta(days=1)
+    return days
+
+
+def fetch_contributions(username: str, token: str | None, start_date: dt.date, end_date: dt.date) -> list[tuple[dt.date, int]]:
+    try:
+        return fetch_contributions_from_profile_html(username, start_date, end_date)
+    except Exception as html_err:
+        if not token:
+            raise RuntimeError(f"Profile HTML fetch failed ({html_err}) and no GraphQL token available") from html_err
+
     payload = json.dumps(
         {
             "query": CONTRIBUTIONS_QUERY,
@@ -350,7 +421,7 @@ def render_hero_svg(total_contributions: int, active_days: int, peak_streak: int
     <rect x="576" y="34" width="116" height="104" rx="10" fill="#08080a" fill-opacity="0.62" stroke="#ffffff" stroke-opacity="0.13" stroke-width="1"/>
     <text x="592" y="59" class="mono" font-size="10" letter-spacing="0.02em" fill="#71717a">Active</text>
     <text x="592" y="97" class="sans" font-size="26" font-weight="700" fill="#ffffff">{active_days}d</text>
-    <text x="592" y="119" class="mono" font-size="10" fill="#a1a1aa">public days</text>
+    <text x="592" y="119" class="mono" font-size="10" fill="#a1a1aa">active days</text>
   </g>
 
   <g class="p3">
@@ -517,7 +588,10 @@ def main() -> int:
     )
     args = parser.parse_args()
 
-    token = resolve_token()
+    try:
+        token = resolve_token()
+    except RuntimeError:
+        token = None
     today = dt.datetime.now(dt.timezone.utc).date()
     months = rolling_twelve_months(today)
     first_month_start = dt.date(months[0][0], months[0][1], 1)
