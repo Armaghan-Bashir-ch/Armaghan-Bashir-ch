@@ -1,0 +1,33 @@
+name: Update Profile Cards
+
+on:
+  schedule:
+    - cron: "0 0 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  update-cards:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Generate profile cards
+        env:
+          GITHUB_TOKEN: ${{ secrets.PROFILE_STATS_TOKEN || secrets.GITHUB_TOKEN }}
+        run: python3 scripts/generate_cards.py
+
+      - name: Commit and push updated cards
+        run: |
+          if git diff --quiet -- assets/hero-terminal.svg assets/activity.svg; then
+            echo "No changes to profile cards."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add assets/hero-terminal.svg assets/activity.svg
+          git commit -m "chore: update profile cards"
+          git push
